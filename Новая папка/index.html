@@ -1,0 +1,842 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShuxratMedia - Eng so'nggi kinolar va seriallar</title>
+    
+    <!-- Google Fonts -->
+    <script type="text/javascript" nonce="d7141d3eb1d3479e8886f895e60" src="//local.adguard.org?ts=1778136465681&amp;type=content-script&amp;dmn=aslmedia.vercel.app&amp;pth=%2F&amp;app=chrome.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=0"></script>
+<script type="text/javascript" nonce="d7141d3eb1d3479e8886f895e60" src="//local.adguard.org?ts=1778136465681&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            DEFAULT: '#e50914', // Netflix red style
+                            dark: '#b20710',
+                            light: '#ff2c36'
+                        },
+                        dark: {
+                            900: '#0f0f0f',
+                            800: '#1a1a1a',
+                            700: '#2a2a2a'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        lalezar: ['Lalezar', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0f0f0f;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        /* Hide Scrollbar for horizontal scrolling */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Hero Gradient */
+        .hero-gradient {
+            background: linear-gradient(0deg, rgba(15,15,15,1) 0%, rgba(15,15,15,0.4) 50%, rgba(15,15,15,0.8) 100%);
+        }
+
+        /* Card Hover Effects */
+        .movie-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .movie-card:hover {
+            transform: scale(1.05) translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+        .play-overlay {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .movie-card:hover .play-overlay {
+            opacity: 1;
+        }
+
+        /* Custom Video Player Styles */
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        .video-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.8));
+            padding: 20px 15px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .video-container:hover .video-controls {
+            opacity: 1;
+        }
+        .progress-bar-container {
+            width: 100%;
+            height: 5px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 5px;
+            cursor: pointer;
+            position: relative;
+        }
+        .progress-bar {
+            height: 100%;
+            background: #e50914;
+            border-radius: 5px;
+            width: 0%;
+        }
+        .progress-thumb {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            border-radius: 50%;
+            margin-left: -6px;
+            display: none;
+        }
+        .progress-bar-container:hover .progress-thumb {
+            display: block;
+        }
+        
+        /* Modal Animation */
+        .modal-enter {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Loader */
+        .loader {
+            border: 4px solid rgba(255,255,255,0.1);
+            border-top: 4px solid #e50914;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-brand selection:text-white">
+
+    <nav class="fixed top-0 w-full z-50 transition-all duration-300 bg-dark-900/90 backdrop-blur-md border-b border-white/5" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20">
+                <!-- Logo -->
+                <div class="flex-shrink-0 cursor-pointer" onclick="goHome()">
+                    <span class="font-lalezar text-3xl sm:text-4xl text-brand tracking-wide">Shuxrat<span class="text-white">MEDIA</span></span>
+                </div>
+
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex space-x-6 lg:space-x-8">
+                    <a href="#" class="text-white hover:text-brand transition font-medium">Bosh sahifa</a>
+                    <a href="#" class="text-gray-300 hover:text-white transition font-medium">Kinolar</a>
+                    <a href="#" class="text-gray-300 hover:text-white transition font-medium">Seriallar</a>
+                    <a href="#" class="text-gray-300 hover:text-white transition font-medium">Kolleksiyalar</a>
+                </div>
+
+                <!-- Search and Profile -->
+                <div class="flex items-center space-x-4">
+                    <div class="relative hidden sm:block">
+                        <input type="text" id="searchInput" placeholder="Kino qidirish..." class="bg-dark-800 text-sm text-white rounded-full pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-brand border border-gray-700 w-48 lg:w-64 transition-all">
+                        <i class="fas fa-search absolute left-3.5 top-2.5 text-gray-400"></i>
+                    </div>
+                    <button class="sm:hidden text-gray-300 hover:text-white" onclick="toggleMobileSearch()">
+                        <i class="fas fa-search text-xl"></i>
+                    </button>
+                    <button class="text-gray-300 hover:text-white">
+                        <i class="fas fa-bell text-xl"></i>
+                    </button>
+                    <div class="h-8 w-8 rounded-full bg-brand flex items-center justify-center font-bold cursor-pointer">
+                        A
+                    </div>
+                </div>
+            </div>
+            <!-- Mobile Search Bar (hidden by default) -->
+            <div id="mobileSearch" class="hidden pb-4 sm:hidden">
+                <div class="relative">
+                    <input type="text" id="mobileSearchInput" placeholder="Kino qidirish..." class="bg-dark-800 w-full text-sm text-white rounded-full pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-brand border border-gray-700">
+                    <i class="fas fa-search absolute left-3.5 top-2.5 text-gray-400"></i>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <header class="relative w-full h-[60vh] sm:h-[80vh] flex items-center" id="heroSection">
+        <div class="absolute inset-0 z-0">
+            <!-- Background Image -->
+            <img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1925&q=80" alt="Hero Background" class="w-full h-full object-cover">
+            <div class="absolute inset-0 hero-gradient"></div>
+        </div>
+        
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full mt-16">
+            <h1 class="font-lalezar text-5xl sm:text-7xl lg:text-8xl text-white mb-2 leading-none drop-shadow-lg">2026 PREMYERALAR</h1>
+            <p class="text-lg sm:text-xl text-gray-300 max-w-2xl mb-6 font-light drop-shadow-md">
+                Eng yangi, shov-shuvli blokbasterlar va kutilgan filmlar faqat ShuxratMedia'da. Yuqori sifat va tezkor yuklash imkoniyati bilan bepul tomosha qiling.
+            </p>
+            <div class="flex flex-wrap gap-4">
+                <button class="bg-brand hover:bg-brand-dark text-white px-8 py-3 rounded-full font-bold transition-all flex items-center gap-2 transform hover:scale-105 shadow-[0_0_15px_rgba(229,9,20,0.5)]">
+                    <i class="fas fa-play"></i> Hozir ko'rish
+                </button>
+                <button class="bg-white/20 hover:bg-white/30 backdrop-blur-md text-white px-8 py-3 rounded-full font-bold transition-all flex items-center gap-2">
+                    <i class="fas fa-info-circle"></i> Batafsil
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 mb-4 relative z-20">
+        <div class="flex items-center justify-between mb-2">
+            <h2 class="font-lalezar text-2xl tracking-wide">Janrlar</h2>
+        </div>
+        <div class="flex space-x-3 overflow-x-auto hide-scrollbar py-2">
+            <!-- Genres -->
+            <button class="whitespace-nowrap px-5 py-1.5 rounded-full bg-dark-800 hover:bg-brand border border-gray-700 hover:border-brand transition-colors text-sm font-medium" onclick="filterGenre('Barchasi')">Barchasi</button>
+            <button class="whitespace-nowrap px-5 py-1.5 rounded-full bg-dark-800 hover:bg-brand border border-gray-700 hover:border-brand transition-colors text-sm font-medium" onclick="filterGenre('Jangari')">Jangari</button>
+            <button class="whitespace-nowrap px-5 py-1.5 rounded-full bg-dark-800 hover:bg-brand border border-gray-700 hover:border-brand transition-colors text-sm font-medium" onclick="filterGenre('Komediya')">Komediya</button>
+            <button class="whitespace-nowrap px-5 py-1.5 rounded-full bg-dark-800 hover:bg-brand border border-gray-700 hover:border-brand transition-colors text-sm font-medium" onclick="filterGenre('Fantastika')">Fantastika</button>
+            <button class="whitespace-nowrap px-5 py-1.5 rounded-full bg-dark-800 hover:bg-brand border border-gray-700 hover:border-brand transition-colors text-sm font-medium" onclick="filterGenre('Drama')">Drama</button>
+            <button class="whitespace-nowrap px-5 py-1.5 rounded-full bg-dark-800 hover:bg-brand border border-gray-700 hover:border-brand transition-colors text-sm font-medium" onclick="filterGenre('Sarguzasht')">Sarguzasht</button>
+            <button class="whitespace-nowrap px-5 py-1.5 rounded-full bg-dark-800 hover:bg-brand border border-gray-700 hover:border-brand transition-colors text-sm font-medium" onclick="filterGenre('Triller')">Triller</button>
+            <button class="whitespace-nowrap px-5 py-1.5 rounded-full bg-dark-800 hover:bg-brand border border-gray-700 hover:border-brand transition-colors text-sm font-medium" onclick="filterGenre('Ujas')">Dahshatli</button>
+        </div>
+    </section>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 min-h-[50vh]">
+        <div class="flex items-center justify-between mb-6">
+            <h2 id="sectionTitle" class="font-lalezar text-3xl tracking-wide flex items-center gap-2">
+                <span class="w-1.5 h-8 bg-brand rounded-full inline-block"></span> Natijalar: 2026
+            </h2>
+        </div>
+
+        <!-- Loader -->
+        <div id="loadingIndicator" class="hidden flex-col items-center justify-center py-20 w-full">
+            <div class="loader mb-4"></div>
+            <p class="text-gray-400 font-medium">Kinolar qidirilmoqda...</p>
+        </div>
+
+        <!-- Movies Grid -->
+        <div id="moviesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
+            <!-- JavaScript will populate this -->
+        </div>
+
+        <!-- No Results Message -->
+        <div id="noResults" class="hidden text-center py-20">
+            <i class="fas fa-film text-6xl text-gray-700 mb-4"></i>
+            <h3 class="text-2xl font-lalezar text-gray-400">Hech narsa topilmadi</h3>
+            <p class="text-gray-500 mt-2">Boshqa nom bilan qidirib ko'ring.</p>
+        </div>
+    </main>
+
+    <footer class="bg-dark-900 border-t border-white/5 py-10 mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="flex items-center gap-2">
+                    <span class="font-lalezar text-3xl text-brand tracking-wide">Shuxrat<span class="text-white">MEDIA</span></span>
+                </div>
+                <div class="flex gap-4">
+                    <a href="#" class="w-10 h-10 rounded-full bg-dark-800 flex items-center justify-center hover:bg-brand transition-colors text-white"><i class="fab fa-telegram-plane"></i></a>
+                    <a href="#" class="w-10 h-10 rounded-full bg-dark-800 flex items-center justify-center hover:bg-brand transition-colors text-white"><i class="fab fa-instagram"></i></a>
+                    <a href="#" class="w-10 h-10 rounded-full bg-dark-800 flex items-center justify-center hover:bg-brand transition-colors text-white"><i class="fab fa-youtube"></i></a>
+                </div>
+            </div>
+            <div class="text-center md:text-left text-gray-500 text-sm mt-8">
+                &copy; 2026 AsilMedia ni Nematov Shuxratjon yaratdi.
+            </div>
+        </div>
+    </footer>
+
+    <div id="videoModal" class="fixed inset-0 z-[100] bg-black/95 hidden backdrop-blur-sm flex items-center justify-center overflow-y-auto pt-10 pb-10">
+        <div class="modal-enter w-full max-w-5xl mx-auto px-4 relative flex flex-col">
+            
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="modalMovieTitle" class="font-lalezar text-2xl sm:text-3xl text-white truncate max-w-[80%]">Kino Nomi</h2>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-brand transition-colors p-2 bg-dark-800 rounded-full w-10 h-10 flex items-center justify-center">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Custom Video Player UI -->
+            <div class="video-container group bg-black shadow-2xl relative aspect-video flex items-center justify-center" id="playerWrapper">
+                <!-- Video Element -->
+                <video id="customVideo" class="w-full h-full object-contain" poster="" preload="metadata">
+                    <source src="" type="video/mp4">
+                    Brauzeringiz videoni qo'llab quvvatlamaydi.
+                </video>
+                
+                <!-- Iframe Player (for when mp4 is not available) -->
+                <iframe id="iframePlayer" class="w-full h-full hidden border-0" allowfullscreen allow="autoplay; fullscreen"></iframe>
+                
+                <!-- Big Play Button Center (Visible when paused) -->
+                <button id="centerPlayBtn" class="absolute inset-0 flex items-center justify-center bg-black/30 hover:bg-black/10 transition z-10">
+                    <div class="w-20 h-20 bg-brand/90 rounded-full flex items-center justify-center text-white pl-1.5 shadow-[0_0_20px_rgba(229,9,20,0.6)] transform group-hover:scale-110 transition">
+                        <i class="fas fa-play text-3xl"></i>
+                    </div>
+                </button>
+
+                <!-- Custom Controls -->
+                <div class="video-controls z-20">
+                    <!-- Progress -->
+                    <div class="flex items-center gap-3 w-full">
+                        <span id="currentTime" class="text-xs font-medium text-white w-10 text-right">0:00</span>
+                        <div class="progress-bar-container" id="progressContainer">
+                            <div class="progress-bar" id="progressBar"></div>
+                            <div class="progress-thumb" id="progressThumb"></div>
+                        </div>
+                        <span id="duration" class="text-xs font-medium text-gray-300 w-10">0:00</span>
+                    </div>
+                    
+                    <!-- Buttons -->
+                    <div class="flex items-center justify-between mt-1">
+                        <div class="flex items-center gap-4">
+                            <button id="playPauseBtn" class="text-white hover:text-brand transition outline-none w-6">
+                                <i class="fas fa-play text-lg"></i>
+                            </button>
+                            <button id="rewindBtn" class="text-white hover:text-brand transition outline-none" title="-10 sek">
+                                <i class="fas fa-backward-step text-lg"></i>
+                            </button>
+                            <button id="forwardBtn" class="text-white hover:text-brand transition outline-none" title="+10 sek">
+                                <i class="fas fa-forward-step text-lg"></i>
+                            </button>
+                            <!-- Volume -->
+                            <div class="flex items-center gap-2 group/vol relative">
+                                <button id="muteBtn" class="text-white hover:text-brand transition outline-none w-6">
+                                    <i class="fas fa-volume-up text-lg"></i>
+                                </button>
+                                <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="1" class="w-20 h-1.5 accent-brand cursor-pointer opacity-0 group-hover/vol:opacity-100 transition-opacity">
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <button class="text-white hover:text-brand transition outline-none text-sm font-medium">
+                                <i class="fas fa-cog"></i> Sifat
+                            </button>
+                            <button id="fullscreenBtn" class="text-white hover:text-brand transition outline-none w-6">
+                                <i class="fas fa-expand text-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loader for video -->
+                <div id="videoLoader" class="absolute inset-0 flex items-center justify-center bg-black/80 z-30 hidden">
+                    <div class="loader"></div>
+                </div>
+            </div>
+            
+            <!-- Download & Info Section with Dropdown Options -->
+            <div class="mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between bg-dark-800 p-6 rounded-xl border border-gray-700">
+                <div class="mb-4 sm:mb-0">
+                    <h3 class="text-lg font-bold text-white mb-1">Film ma'lumotlari</h3>
+                    <p class="text-sm text-gray-400">Yuqori sifatdagi video fayl. AsilMedia.uz orqali taqdim etiladi.</p>
+                </div>
+                <div class="relative w-full sm:w-auto">
+                    <!-- Dropdown Options Menu -->
+                    <div id="downloadOptions" class="hidden absolute bottom-full left-0 w-full mb-2 bg-dark-900 border border-gray-600 rounded-lg shadow-2xl overflow-hidden z-50">
+                        <!-- Links will be added here by JS -->
+                    </div>
+                    <!-- Main Button -->
+                    <button id="downloadDropdownBtn" class="w-full sm:w-auto bg-green-600 hover:bg-green-500 text-white px-6 py-3 rounded-lg font-bold transition-colors flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-download"></i> <span id="downloadText">MP4 Yuklab olish</span> <i id="downloadIcon" class="fas fa-chevron-down text-sm ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[200] flex flex-col gap-2"></div>
+
+    <script>
+        // API Base URL (Haqiqiy AsilMedia API'ga ulanish)
+        const API_BASE = 'https://asilmedia-api.vercel.app';
+        
+        // State
+        let currentMovies = [];
+        let isPlayerActive = false;
+        let currentMp4Links = []; // Hozirgi tanlangan kinoning MP4 variantlari
+        let currentIframeUrl = null;
+
+        // DOM Elements
+        const moviesGrid = document.getElementById('moviesGrid');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const noResults = document.getElementById('noResults');
+        const sectionTitle = document.getElementById('sectionTitle');
+        const searchInput = document.getElementById('searchInput');
+        const mobileSearchInput = document.getElementById('mobileSearchInput');
+        
+        const downloadDropdownBtn = document.getElementById('downloadDropdownBtn');
+        const downloadOptions = document.getElementById('downloadOptions');
+        const downloadText = document.getElementById('downloadText');
+        const downloadIcon = document.getElementById('downloadIcon');
+        
+        window.onload = () => {
+            // Bosh sahifada avtomatik qidiruv
+            searchMovies('2026');
+            setupSearchListeners();
+            setupPlayerControls();
+            
+            // Dropdown uchun hodisalar (Events)
+            downloadDropdownBtn.addEventListener('click', (e) => {
+                if (currentMp4Links.length > 0) {
+                    downloadOptions.classList.toggle('hidden');
+                    e.stopPropagation(); // Oynaning boshqa joyiga bosilganda darhol yopilib ketmasligi uchun
+                } else if (currentIframeUrl) {
+                    window.open(currentIframeUrl, '_blank');
+                }
+            });
+
+            // Oynaning boshqa joyiga bosilganda dropdownni yopish
+            document.addEventListener('click', (e) => {
+                if (!downloadDropdownBtn.contains(e.target) && !downloadOptions.contains(e.target)) {
+                    downloadOptions.classList.add('hidden');
+                }
+            });
+        };
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-red-600' : (type === 'success' ? 'bg-green-600' : 'bg-blue-600');
+            toast.className = `${bg} text-white px-4 py-2 rounded shadow-lg transform transition-all duration-300 translate-x-10 opacity-0 flex items-center gap-2`;
+            toast.innerHTML = `<i class="fas fa-${type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i> ${message}`;
+            
+            document.getElementById('toastContainer').appendChild(toast);
+            
+            setTimeout(() => toast.classList.remove('translate-x-10', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('translate-x-10', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function setupSearchListeners() {
+            const handleSearch = (e) => {
+                if (e.key === 'Enter') {
+                    const query = e.target.value.trim();
+                    if (query) {
+                        searchMovies(query);
+                        if(window.innerWidth < 640) document.getElementById('mobileSearch').classList.add('hidden');
+                    }
+                }
+            };
+            searchInput.addEventListener('keypress', handleSearch);
+            mobileSearchInput.addEventListener('keypress', handleSearch);
+        }
+
+        function toggleMobileSearch() {
+            const ms = document.getElementById('mobileSearch');
+            ms.classList.toggle('hidden');
+            if(!ms.classList.contains('hidden')) mobileSearchInput.focus();
+        }
+
+        function goHome() {
+            searchInput.value = '';
+            mobileSearchInput.value = '';
+            searchMovies('2026');
+        }
+
+        function filterGenre(genre) {
+            if(genre === 'Barchasi') {
+                renderMovies(currentMovies);
+                sectionTitle.innerHTML = `<span class="w-1.5 h-8 bg-brand rounded-full inline-block"></span> Barcha natijalar`;
+                return;
+            }
+            sectionTitle.innerHTML = `<span class="w-1.5 h-8 bg-brand rounded-full inline-block"></span> Janr: ${genre}`;
+            const filtered = currentMovies.filter(m => {
+                const mGenre = (m.genre || m.category || '').toLowerCase();
+                return mGenre.includes(genre.toLowerCase());
+            });
+            
+            if (filtered.length === 0) {
+                moviesGrid.innerHTML = '';
+                noResults.classList.remove('hidden');
+            } else {
+                renderMovies(filtered);
+            }
+        }
+
+        async function searchMovies(query) {
+            moviesGrid.innerHTML = '';
+            noResults.classList.add('hidden');
+            loadingIndicator.classList.remove('hidden');
+            loadingIndicator.classList.add('flex');
+            sectionTitle.innerHTML = `<span class="w-1.5 h-8 bg-brand rounded-full inline-block"></span> Natijalar: ${query}`;
+
+            try {
+                // API ga murojaat qilish
+                const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}`);
+                if (!response.ok) throw new Error('API ulanishida xatolik');
+                
+                const data = await response.json();
+                
+                // Natijani massiv ekanligini tekshirish
+                let results = [];
+                if (Array.isArray(data)) results = data;
+                else if (data.results && Array.isArray(data.results)) results = data.results;
+
+                currentMovies = results;
+                renderMovies(currentMovies);
+            } catch (error) {
+                console.error("API xatosi:", error);
+                loadingIndicator.classList.add('hidden');
+                loadingIndicator.classList.remove('flex');
+                noResults.classList.remove('hidden');
+                showToast("Server bilan ulanishda yoki qidiruvda xatolik!", "error");
+            }
+        }
+
+        function renderMovies(movies) {
+            loadingIndicator.classList.add('hidden');
+            loadingIndicator.classList.remove('flex');
+            moviesGrid.innerHTML = '';
+
+            if(!movies || movies.length === 0) {
+                noResults.classList.remove('hidden');
+                return;
+            }
+            noResults.classList.add('hidden');
+
+            movies.forEach(movie => {
+                const title = movie.title || movie.name || 'Nomsiz Kino';
+                const poster = movie.poster || movie.image || movie.thumb || `https://placehold.co/400x600/1a1a1a/e50914?text=${encodeURIComponent(title.substring(0, 20))}&font=montserrat`;
+                const year = movie.year || '';
+                const rating = movie.rating || movie.imdb || '';
+                const url = movie.url || movie.link || '#';
+                const genre = Array.isArray(movie.genre) ? movie.genre.join(', ') : (movie.genre || movie.category || '');
+
+                const card = document.createElement('div');
+                card.className = 'movie-card relative bg-dark-800 rounded-lg overflow-hidden cursor-pointer group flex flex-col h-full';
+                card.onclick = () => openVideo(title, url, poster);
+
+                card.innerHTML = `
+                    <div class="relative aspect-[2/3] w-full overflow-hidden">
+                        <img src="${poster}" alt="${title}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" onerror="this.src='https://placehold.co/400x600/1a1a1a/e50914?text=Kino'">
+                        ${rating ? `<div class="absolute top-2 right-2 bg-black/60 backdrop-blur-sm text-brand font-bold text-xs px-2 py-1 rounded border border-brand/30">
+                            <i class="fas fa-star text-[10px]"></i> ${rating}
+                        </div>` : ''}
+                        <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent h-24"></div>
+                        
+                        <div class="play-overlay absolute inset-0 bg-black/40 flex items-center justify-center">
+                            <div class="w-14 h-14 bg-brand/90 rounded-full flex items-center justify-center text-white pl-1 shadow-[0_0_15px_rgba(229,9,20,0.6)]">
+                                <i class="fas fa-play text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-3 flex-grow flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-bold text-white text-sm sm:text-base leading-tight mb-1 line-clamp-2">${title}</h3>
+                            ${genre ? `<p class="text-gray-400 text-xs truncate">${genre}</p>` : ''}
+                        </div>
+                        ${year ? `<div class="text-xs font-medium text-brand mt-2">${year} yil</div>` : ''}
+                    </div>
+                `;
+                moviesGrid.appendChild(card);
+            });
+        }
+
+        const modal = document.getElementById('videoModal');
+        const videoEl = document.getElementById('customVideo');
+        const iframeEl = document.getElementById('iframePlayer');
+        const centerPlayBtn = document.getElementById('centerPlayBtn');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const videoLoader = document.getElementById('videoLoader');
+        const videoControls = document.querySelector('.video-controls');
+
+        async function openVideo(title, url, posterUrl) {
+            if (url === '#') {
+                showToast("Kino havolasi mavjud emas", "error");
+                return;
+            }
+            
+            // Elementlarni tozalash va tayyorlash
+            videoEl.src = '';
+            videoEl.poster = posterUrl || '';
+            iframeEl.src = '';
+            iframeEl.classList.add('hidden');
+            videoEl.classList.remove('hidden');
+            videoControls.classList.remove('hidden');
+            
+            document.getElementById('modalMovieTitle').innerText = title;
+            centerPlayBtn.style.display = 'none';
+            videoLoader.classList.remove('hidden');
+            
+            // Tugmani dastlabki holatga qaytarish
+            downloadDropdownBtn.disabled = true;
+            downloadText.innerText = "Kutilmoqda...";
+            downloadIcon.classList.add('hidden');
+            downloadOptions.classList.add('hidden');
+            
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            try {
+                // API ga so'rov yuborish
+                const response = await fetch(`${API_BASE}/search?url=${encodeURIComponent(url)}`);
+                if(!response.ok) throw new Error('Video API javobida xatolik');
+                
+                const data = await response.json();
+                
+                let iframeLink = null;
+                if (data.player_iframes && data.player_iframes.length > 0) {
+                    iframeLink = data.player_iframes[0];
+                }
+                
+                // Ro'yxatni setupVideoSource ga uzatamiz
+                setupVideoSource(data.direct_mp4_links, iframeLink, title);
+
+            } catch (err) {
+                console.error("Video yuklashda xatolik:", err);
+                videoLoader.classList.add('hidden');
+                showToast("Video havolasini olishda xatolik yuz berdi", "error");
+                
+                downloadText.innerText = "Mavjud emas";
+                downloadIcon.classList.add('hidden');
+                downloadDropdownBtn.className = "w-full sm:w-auto bg-gray-600 text-white px-6 py-3 rounded-lg font-bold flex items-center justify-center gap-2 cursor-not-allowed";
+            }
+        }
+
+        function setupVideoSource(mp4Links, iframeUrl, title) {
+            videoLoader.classList.add('hidden');
+            downloadOptions.innerHTML = '';
+            
+            currentMp4Links = mp4Links || [];
+            currentIframeUrl = iframeUrl;
+
+            if (currentMp4Links.length > 0) {
+                // MP4 Player sozlamalari (Playerda ko'rish uchun eng sifatlisini tanlash)
+                let bestMp4 = currentMp4Links.find(link => link.toLowerCase().includes('full hd')) || 
+                              currentMp4Links.find(link => link.toLowerCase().includes('hd')) || 
+                              currentMp4Links[0];
+
+                videoEl.classList.remove('hidden');
+                iframeEl.classList.add('hidden');
+                videoControls.classList.remove('hidden');
+                centerPlayBtn.style.display = 'flex';
+                
+                videoEl.src = bestMp4;
+
+                // Yuklab olish tugmasini faollashtirish
+                downloadText.innerText = "MP4 Yuklab olish";
+                downloadIcon.classList.remove('hidden');
+                downloadDropdownBtn.className = "w-full sm:w-auto bg-green-600 hover:bg-green-500 text-white px-6 py-3 rounded-lg font-bold transition-colors flex items-center justify-center gap-2 shadow-lg";
+                downloadDropdownBtn.disabled = false;
+
+                // Yuklab olish variantlarini shakllantirish
+                currentMp4Links.forEach(link => {
+                    let quality = "Standart (360p)";
+                    const lowerLink = link.toLowerCase();
+                    if (lowerLink.includes('full hd') || lowerLink.includes('1080p')) quality = 'Full HD (1080p)';
+                    else if (lowerLink.includes('720p') || lowerLink.includes('hd')) quality = 'HD (720p)';
+                    else if (lowerLink.includes('480p')) quality = 'SD (480p)';
+
+                    const a = document.createElement('a');
+                    a.href = link;
+                    a.target = "_blank"; // Boshqa domendan (CORS) muammosiz ochilishi uchun
+                    a.className = 'block px-4 py-3 text-sm font-medium text-gray-200 hover:bg-brand hover:text-white transition-colors border-b border-gray-700 last:border-0 flex items-center justify-between group';
+                    a.innerHTML = `<span><i class="fas fa-video mr-2 opacity-50 group-hover:opacity-100"></i> ${quality}</span> <i class="fas fa-download"></i>`;
+                    
+                    // Tanlangan sifat ustiga bosilganda oyna yopilishi uchun
+                    a.addEventListener('click', () => {
+                        downloadOptions.classList.add('hidden');
+                    });
+
+                    downloadOptions.appendChild(a);
+                });
+
+            } else if (iframeUrl) {
+                // Iframe Player sozlamalari
+                videoEl.classList.add('hidden');
+                iframeEl.classList.remove('hidden');
+                videoControls.classList.add('hidden');
+                centerPlayBtn.style.display = 'none';
+                videoEl.pause();
+                
+                iframeEl.src = iframeUrl;
+                
+                showToast("Faqat tashqi player orqali ko'rish mavjud", "info");
+                
+                // Yuklab olish tugmasini iframe sahifasiga yo'naltiruvchi qilish
+                downloadText.innerText = "Saytdan ko'rish";
+                downloadIcon.classList.add('hidden');
+                downloadDropdownBtn.className = "w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white px-6 py-3 rounded-lg font-bold transition-colors flex items-center justify-center gap-2 shadow-lg";
+                downloadDropdownBtn.disabled = false;
+            } else {
+                showToast("Hech qanday video topilmadi", "error");
+                downloadText.innerText = "Mavjud emas";
+                downloadIcon.classList.add('hidden');
+                downloadDropdownBtn.className = "w-full sm:w-auto bg-gray-600 text-white px-6 py-3 rounded-lg font-bold flex items-center justify-center gap-2 cursor-not-allowed";
+                downloadDropdownBtn.disabled = true;
+            }
+        }
+
+        function closeModal() {
+            modal.classList.add('hidden');
+            document.body.style.overflow = 'auto';
+            videoEl.pause();
+            videoEl.src = '';
+            iframeEl.src = '';
+            isPlayerActive = false;
+            downloadOptions.classList.add('hidden'); // Dropdown ochiq qolgan bo'lsa yopish
+        }
+
+        function setupPlayerControls() {
+            const progressBar = document.getElementById('progressBar');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressThumb = document.getElementById('progressThumb');
+            const currentTimeEl = document.getElementById('currentTime');
+            const durationEl = document.getElementById('duration');
+            const muteBtn = document.getElementById('muteBtn');
+            const volumeSlider = document.getElementById('volumeSlider');
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+            const playerWrapper = document.getElementById('playerWrapper');
+            const rewindBtn = document.getElementById('rewindBtn');
+            const forwardBtn = document.getElementById('forwardBtn');
+
+            function togglePlay() {
+                if(videoEl.classList.contains('hidden')) return; // Iframe ochiq bo'lsa ishlamaydi
+                
+                if (videoEl.paused || videoEl.ended) {
+                    videoEl.play();
+                    centerPlayBtn.style.display = 'none';
+                    playPauseBtn.innerHTML = '<i class="fas fa-pause text-lg"></i>';
+                } else {
+                    videoEl.pause();
+                    centerPlayBtn.style.display = 'flex';
+                    playPauseBtn.innerHTML = '<i class="fas fa-play text-lg"></i>';
+                }
+            }
+
+            centerPlayBtn.addEventListener('click', togglePlay);
+            playPauseBtn.addEventListener('click', togglePlay);
+            videoEl.addEventListener('click', togglePlay);
+
+            function formatTime(seconds) {
+                if(isNaN(seconds)) return "0:00";
+                seconds = Math.floor(seconds);
+                const m = Math.floor(seconds / 60);
+                const s = Math.floor(seconds % 60);
+                return `${m}:${s < 10 ? '0' : ''}${s}`;
+            }
+
+            videoEl.addEventListener('loadedmetadata', () => {
+                durationEl.textContent = formatTime(videoEl.duration);
+            });
+
+            videoEl.addEventListener('timeupdate', () => {
+                if(isNaN(videoEl.duration)) return;
+                const percent = (videoEl.currentTime / videoEl.duration) * 100;
+                progressBar.style.width = `${percent}%`;
+                progressThumb.style.left = `${percent}%`;
+                currentTimeEl.textContent = formatTime(videoEl.currentTime);
+            });
+
+            progressContainer.addEventListener('click', (e) => {
+                const rect = progressContainer.getBoundingClientRect();
+                const pos = (e.clientX - rect.left) / rect.width;
+                videoEl.currentTime = pos * videoEl.duration;
+            });
+
+            rewindBtn.addEventListener('click', () => videoEl.currentTime = Math.max(0, videoEl.currentTime - 10));
+            forwardBtn.addEventListener('click', () => videoEl.currentTime = Math.min(videoEl.duration, videoEl.currentTime + 10));
+
+            muteBtn.addEventListener('click', () => {
+                videoEl.muted = !videoEl.muted;
+                updateVolumeIcon();
+            });
+
+            volumeSlider.addEventListener('input', (e) => {
+                videoEl.volume = e.target.value;
+                videoEl.muted = e.target.value === '0';
+                updateVolumeIcon();
+            });
+
+            function updateVolumeIcon() {
+                if (videoEl.muted || videoEl.volume == 0) {
+                    muteBtn.innerHTML = '<i class="fas fa-volume-mute text-lg"></i>';
+                    volumeSlider.value = 0;
+                } else if (videoEl.volume < 0.5) {
+                    muteBtn.innerHTML = '<i class="fas fa-volume-down text-lg"></i>';
+                } else {
+                    muteBtn.innerHTML = '<i class="fas fa-volume-up text-lg"></i>';
+                }
+            }
+
+            fullscreenBtn.addEventListener('click', () => {
+                if (!document.fullscreenElement) {
+                    if(playerWrapper.requestFullscreen) {
+                        playerWrapper.requestFullscreen();
+                    } else if (playerWrapper.webkitRequestFullscreen) {
+                        playerWrapper.webkitRequestFullscreen();
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                    } else if (document.webkitExitFullscreen) {
+                        document.webkitExitFullscreen();
+                    }
+                }
+            });
+
+            videoEl.addEventListener('dblclick', () => fullscreenBtn.click());
+
+            videoEl.addEventListener('ended', () => {
+                centerPlayBtn.style.display = 'flex';
+                playPauseBtn.innerHTML = '<i class="fas fa-play text-lg"></i>';
+                centerPlayBtn.innerHTML = '<div class="w-20 h-20 bg-brand/90 rounded-full flex items-center justify-center text-white shadow-[0_0_20px_rgba(229,9,20,0.6)]"><i class="fas fa-redo text-3xl"></i></div>';
+            });
+            
+            videoEl.addEventListener('pause', () => {
+                if(videoEl.currentTime < videoEl.duration) {
+                     centerPlayBtn.innerHTML = '<div class="w-20 h-20 bg-brand/90 rounded-full flex items-center justify-center text-white pl-1.5 shadow-[0_0_20px_rgba(229,9,20,0.6)] transform group-hover:scale-110 transition"><i class="fas fa-play text-3xl"></i></div>';
+                }
+            });
+        }
+        
+        document.addEventListener('keydown', (e) => {
+            if(e.key === 'Escape' && !modal.classList.contains('hidden')) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
